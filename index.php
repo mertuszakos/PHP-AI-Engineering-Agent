@@ -4,7 +4,8 @@ require_once __DIR__ . '/vendor/autoload.php';
 
 use App\LLM\OpenAI\OpenAIClient;
 use App\LLM\Ollama\OllamaClient;
-use App\LLM\OpenAI\EmbeddingClient;
+use App\LLM\OpenAI\OpenAIEmbeddingClient;
+use App\LLM\Ollama\OllamaEmbeddingClient;
 use App\LLM\OpenAI\OpenAIProvider;
 use App\LLM\Ollama\OllamaProvider;
 use App\LLM\OpenAI\OpenAIResponseMapper;
@@ -18,19 +19,16 @@ use App\Indexing\RepositorySemanticIndexer;
 use App\Indexing\PhpSemanticChunker;
 use App\Parsing\PhpAstParser;
 
-$apiKey = getenv('OPENAI_API_KEY');
-
-if (!$apiKey) {
-    throw new RuntimeException('OPENAI_API_KEY nincs beállítva.');
-}
-
 $indexer = new RepositoryIndexer("workspace");
 $parser = new PhpAstParser();
 $chunker = new PhpSemanticChunker($parser);
 $response = new RepositorySemanticIndexer($indexer, $chunker);
 $chunk = $response->index();
 
-$embeddingClient = new EmbeddingClient($apiKey);
+$embeddingClient = new OllamaEmbeddingClient(
+    'http://host.docker.internal:11434'
+);
+
 $vectorMath = new VectorMath();
 
 $semanticSearch = new SemanticSearch(

@@ -1,25 +1,29 @@
 <?php
 
-namespace App\LLM\OpenAI;
+namespace App\LLM\Ollama;
 
-class EmbeddingClient
+use App\LLM\Contracts\EmbeddingProviderInterface;
+
+class OllamaEmbeddingClient implements EmbeddingProviderInterface
 {
-    public function __construct(private readonly string $apiKey) {}
+    public function __construct(
+        private readonly string $baseUrl,
+        private readonly string $model = 'qwen3-embedding:0.6b'
+    ) {}
 
     public function embed(string $text): array
     {
-        $ch = curl_init('https://api.openai.com/v1/embeddings');
+        $ch = curl_init($this->baseUrl . '/api/embed');
 
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_POST => true,
             CURLOPT_HTTPHEADER => [
-                'Authorization: Bearer ' . $this->apiKey,
                 'Content-Type: application/json',
             ],
             CURLOPT_POSTFIELDS => json_encode([
                 "input" => $text,
-                "model" => "text-embedding-3-small"
+                "model" => $this->model
             ]),
             CURLOPT_CONNECTTIMEOUT => 10,
             CURLOPT_TIMEOUT => 60,
@@ -39,28 +43,28 @@ class EmbeddingClient
 
         if ($httpCode !== 200) {
             throw new \RuntimeException(
-                'OpenAI API error: ' . $response
+                'Ollama model error: ' . $response
             );
         }
 
-        $answer = $data['data'][0]['embedding'] ?? null;
+        $answer = $data['embeddings'][0] ?? null;
 
         if (!is_array($answer) || empty($answer)) {
             throw new \RuntimeException(
-                'Embedding API returned an invalid vector.'
+                'Ollama embedding API returned an invalid vector.'
             );
         }
 
         foreach ($answer as $value) {
             if (!is_int($value) && !is_float($value)) {
                 throw new \RuntimeException(
-                    'Embedding vector contains non-numeric values.'
+                    'Ollama embedding vector contains non-numeric values.'
                 );
             }
 
             if (!is_finite((float) $value)) {
                 throw new \RuntimeException(
-                    'Embedding vector contains non-finite values.'
+                    'Ollama embedding vector contains non-finite values.'
                 );
             }
         }

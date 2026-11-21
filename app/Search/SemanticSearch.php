@@ -2,14 +2,14 @@
 
 namespace App\Search;
 
-use App\LLM\EmbeddingClient;
+use App\LLM\Contracts\EmbeddingProviderInterface;
 
 class SemanticSearch
 {
     public $index = [];
 
     public function __construct(
-        private readonly EmbeddingClient $embeddingClient,
+        private readonly EmbeddingProviderInterface $embeddingClient,
         private readonly VectorMath $vectorMath,
     ) {}
 

@@ -2,7 +2,7 @@
 
 namespace App\Agent;
 
-use App\LLM\ConversationProviderInterface;
+use App\LLM\Contracts\ConversationProviderInterface;
 use App\Tools\Tool;
 
 class Agent
