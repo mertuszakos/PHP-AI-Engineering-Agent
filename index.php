@@ -10,6 +10,7 @@ use App\LLM\OpenAI\OpenAIProvider;
 use App\LLM\Ollama\OllamaProvider;
 use App\LLM\OpenAI\OpenAIResponseMapper;
 use App\LLM\Ollama\OllamaResponseMapper;
+use App\LLM\Validation\EmbeddingVectorValidator;
 use App\Search\VectorMath;
 use App\Search\SemanticSearch;
 use App\Tools\Tool;
@@ -26,6 +27,7 @@ $response = new RepositorySemanticIndexer($indexer, $chunker);
 $chunk = $response->index();
 
 $embeddingClient = new OllamaEmbeddingClient(
+    new EmbeddingVectorValidator(),
     'http://host.docker.internal:11434'
 );
 

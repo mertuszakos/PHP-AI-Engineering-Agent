@@ -3,13 +3,26 @@
 namespace App\LLM\OpenAI;
 
 use App\LLM\Contracts\EmbeddingProviderInterface;
+use App\LLM\Validation\EmbeddingVectorValidator;
 
 class OpenAIEmbeddingClient implements EmbeddingProviderInterface
 {
-    public function __construct(private readonly string $apiKey) {}
+    public function __construct(
+        private readonly EmbeddingVectorValidator $validator,
+        private readonly string $apiKey
+    ) {}
 
     public function embed(string $text): array
     {
+        return $this->embedBatch([$text])[0];
+    }
+
+    public function embedBatch(array $texts): array
+    {
+        if ($texts === []) {
+            return [];
+        }
+
         $ch = curl_init('https://api.openai.com/v1/embeddings');
 
         curl_setopt_array($ch, [
@@ -20,7 +33,7 @@ class OpenAIEmbeddingClient implements EmbeddingProviderInterface
                 'Content-Type: application/json',
             ],
             CURLOPT_POSTFIELDS => json_encode([
-                "input" => $text,
+                "input" => $texts,
                 "model" => "text-embedding-3-small"
             ]),
             CURLOPT_CONNECTTIMEOUT => 10,
@@ -45,28 +58,46 @@ class OpenAIEmbeddingClient implements EmbeddingProviderInterface
             );
         }
 
-        $answer = $data['data'][0]['embedding'] ?? null;
+        $answer = $data['data'] ?? null;
 
-        if (!is_array($answer) || empty($answer)) {
+        if (!is_array($answer)) {
             throw new \RuntimeException(
-                'OpenAI embedding API returned an invalid vector.'
+                'OpenAI embedding API returned invalid data.'
             );
         }
 
+        $vectors = [];
+
         foreach ($answer as $value) {
-            if (!is_int($value) && !is_float($value)) {
+            if (!is_array($value)) {
                 throw new \RuntimeException(
-                    'OpenAI embedding vector contains non-numeric values.'
+                    'OpenAI embedding API returned an invalid record.'
                 );
             }
 
-            if (!is_finite((float) $value)) {
+            $index = $value['index'] ?? null;
+
+            if (
+                !is_int($index)
+                || $index < 0
+                || $index >= count($texts)
+                || array_key_exists($index, $vectors)
+            ) {
                 throw new \RuntimeException(
-                    'OpenAI embedding vector contains non-finite values.'
+                    'OpenAI embedding API returned an invalid index.'
                 );
             }
+
+            $vectors[$index] = $value['embedding'] ?? null;
         }
 
-        return $answer;
+        ksort($vectors);
+
+        $this->validator->validateBatch(
+            $vectors,
+            count($texts)
+        );
+
+        return $vectors;
     }
 }
