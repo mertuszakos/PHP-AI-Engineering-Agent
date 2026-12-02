@@ -11,23 +11,34 @@ class SemanticSearch
     public function __construct(
         private readonly EmbeddingProviderInterface $embeddingClient,
         private readonly VectorMath $vectorMath,
-    ) {}
+        private readonly int $batchSize = 32
+    ) {
+        if ($this->batchSize < 1) {
+            throw new \InvalidArgumentException(
+                'Batch size must be greater than zero.'
+            );
+        }
+    }
 
     public function index(array $chunks): void
     {
-        foreach ($chunks as $chunk) {
-            $embeddingText = sprintf(
-                "File: %s\nSymbol: %s\nType: %s\n\n%s",
-                $chunk['file'],
-                $chunk['symbol'],
-                $chunk['type'],
-                $chunk['content']
-            );
+        $batches = array_chunk($chunks, $this->batchSize);
 
-            $this->index[] = [
-                ...$chunk,
-                'vector' => $this->embeddingClient->embed($embeddingText),
-            ];
+        foreach ($batches as $batch) {
+            $embedding = [];
+
+            foreach ($batch as $chunk) {
+                $embedding[] = $this->buildEmbeddingText($chunk);
+            }
+
+            $vectors = $this->embeddingClient->embedBatch($embedding);
+
+            foreach ($batch as $key => $chunk) {
+                $this->index[] = [
+                    ...$chunk,
+                    'vector' => $vectors[$key],
+                ];
+            }
         }
     }
 
@@ -56,5 +67,16 @@ class SemanticSearch
         });
 
         return $result;
+    }
+
+    private function buildEmbeddingText(array $chunk): string
+    {
+        return sprintf(
+            "File: %s\nSymbol: %s\nType: %s\n\n%s",
+            $chunk['file'],
+            $chunk['symbol'],
+            $chunk['type'],
+            $chunk['content']
+        );
     }
 }
