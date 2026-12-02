@@ -32,8 +32,6 @@ class OpenAIClient implements LLMProviderInterface
 
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 
-        curl_close($ch);
-
         $data = json_decode($response, true);
 
         if ($httpCode !== 200) {

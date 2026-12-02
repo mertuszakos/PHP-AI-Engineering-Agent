@@ -56,7 +56,7 @@ Both language model and embedding providers are implemented behind shared interf
 
 | Technology | Purpose |
 |---|---|
-| PHP 8.3+ | Core implementation |
+| PHP 8.6 | Core implementation |
 | Docker & Docker Compose | Development environment |
 | Composer | Dependency management |
 | Ollama | Local model execution |

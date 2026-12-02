@@ -27,14 +27,11 @@ class OllamaClient
 
         if ($response === false) {
             $error = curl_error($ch);
-            curl_close($ch);
 
             throw new \RuntimeException($error);
         }
 
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-
-        curl_close($ch);
 
         $data = json_decode($response, true, 512, JSON_THROW_ON_ERROR);
 
