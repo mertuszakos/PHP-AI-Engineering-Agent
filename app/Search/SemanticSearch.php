@@ -22,6 +22,7 @@ class SemanticSearch
 
     public function index(array $chunks): void
     {
+        $index = [];
         $batches = array_chunk($chunks, $this->batchSize);
 
         foreach ($batches as $batch) {
@@ -34,12 +35,14 @@ class SemanticSearch
             $vectors = $this->embeddingClient->embedBatch($embedding);
 
             foreach ($batch as $key => $chunk) {
-                $this->index[] = [
+                $index[] = [
                     ...$chunk,
                     'vector' => $vectors[$key],
                 ];
             }
         }
+
+        $this->index = [...$this->index, ...$index];
     }
 
     public function search(string $query): array
