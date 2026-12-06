@@ -153,7 +153,7 @@ class Tool
 
     public function semanticSearch(string $query): array
     {
-        return array_slice($this->semanticSearch->search($query), 0, 3);
+        return $this->semanticSearch->search($query, 3);
     }
 
     private function resolvePath(string $path): string

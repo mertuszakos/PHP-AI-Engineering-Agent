@@ -3,14 +3,13 @@
 namespace App\Search;
 
 use App\LLM\Contracts\EmbeddingProviderInterface;
+use App\VectorStore\Contracts\VectorStoreInterface;
 
 class SemanticSearch
 {
-    public $index = [];
-
     public function __construct(
         private readonly EmbeddingProviderInterface $embeddingClient,
-        private readonly VectorMath $vectorMath,
+        private readonly VectorStoreInterface $vectorStore,
         private readonly int $batchSize = 32
     ) {
         if ($this->batchSize < 1) {
@@ -42,34 +41,14 @@ class SemanticSearch
             }
         }
 
-        $this->index = [...$this->index, ...$index];
+        $this->vectorStore->add($index);
     }
 
-    public function search(string $query): array
+    public function search(string $query, int $limit = 3): array
     {
         $queryVector = $this->embeddingClient->embed($query);
 
-        $result = [];
-
-        foreach ($this->index as $value) {
-            $record = [
-                ...$value,
-                'similarity' => $this->vectorMath->cosineSimilarity(
-                    $queryVector,
-                    $value['vector']
-                ),
-            ];
-
-            unset($record['vector']);
-
-            $result[] = $record;
-        }
-
-        usort($result, function ($a, $b) {
-            return $b['similarity'] <=> $a['similarity'];
-        });
-
-        return $result;
+        return $this->vectorStore->search($queryVector, $limit);
     }
 
     private function buildEmbeddingText(array $chunk): string

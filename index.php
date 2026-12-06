@@ -19,6 +19,13 @@ use App\Indexing\RepositoryIndexer;
 use App\Indexing\RepositorySemanticIndexer;
 use App\Indexing\PhpSemanticChunker;
 use App\Parsing\PhpAstParser;
+use App\VectorStore\InMemoryVectorStore;
+
+$apiKey = getenv('OPENAI_API_KEY');
+
+if (!$apiKey) {
+    throw new RuntimeException('OPENAI_API_KEY nincs beállítva.');
+}
 
 $indexer = new RepositoryIndexer("workspace");
 $parser = new PhpAstParser();
@@ -26,16 +33,18 @@ $chunker = new PhpSemanticChunker($parser);
 $response = new RepositorySemanticIndexer($indexer, $chunker);
 $chunk = $response->index();
 
-$embeddingClient = new OllamaEmbeddingClient(
+$embeddingClient = new OpenAIEmbeddingClient(
     new EmbeddingVectorValidator(),
-    'http://host.docker.internal:11434'
+    $apiKey
 );
 
 $vectorMath = new VectorMath();
 
+$vectorStore = new InMemoryVectorStore($vectorMath);
+
 $semanticSearch = new SemanticSearch(
     $embeddingClient,
-    $vectorMath
+    $vectorStore
 );
 
 $semanticSearch->index($chunk);
