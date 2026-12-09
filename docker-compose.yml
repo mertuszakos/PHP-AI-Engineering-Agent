@@ -6,6 +6,7 @@ services:
     volumes:
       - ./:/var/www
       - ../test-project:/var/www/workspace
+      - ../benchmark-project:/var/www/benchmark-workspace:ro
     env_file:
       - .env
     stdin_open: true
