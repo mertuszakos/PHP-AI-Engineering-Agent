@@ -12,6 +12,12 @@ class OpenAIClient implements LLMProviderInterface
     {
         $ch = curl_init('https://api.openai.com/v1/responses');
 
+        if ($ch === false) {
+            throw new \RuntimeException(
+                'Failed to initialize cURL for URL: https://api.openai.com/v1/responses'
+            );
+        }
+
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_POST => true,
@@ -19,7 +25,7 @@ class OpenAIClient implements LLMProviderInterface
                 'Authorization: Bearer ' . $this->apiKey,
                 'Content-Type: application/json',
             ],
-            CURLOPT_POSTFIELDS => json_encode($payload),
+            CURLOPT_POSTFIELDS => json_encode($payload, JSON_THROW_ON_ERROR),
             CURLOPT_CONNECTTIMEOUT => 10,
             CURLOPT_TIMEOUT => 60,
         ]);
@@ -32,11 +38,17 @@ class OpenAIClient implements LLMProviderInterface
 
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 
-        $data = json_decode($response, true);
-
         if ($httpCode !== 200) {
             throw new \RuntimeException(
                 'OpenAI API error: ' . $response
+            );
+        }
+
+        $data = json_decode($response, true, 512, JSON_THROW_ON_ERROR);
+
+        if (!is_array($data)) {
+            throw new \RuntimeException(
+                'OpenAI API returned an invalid response.'
             );
         }
 

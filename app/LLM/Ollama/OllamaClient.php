@@ -12,6 +12,12 @@ class OllamaClient
 
         $ch = curl_init($url);
 
+        if ($ch === false) {
+            throw new \RuntimeException(
+                sprintf('Failed to initialize cURL for URL: %s', $url)
+            );
+        }
+
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_POST => true,
@@ -33,11 +39,17 @@ class OllamaClient
 
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 
-        $data = json_decode($response, true, 512, JSON_THROW_ON_ERROR);
-
         if ($httpCode < 200 || $httpCode >= 300) {
             throw new \RuntimeException(
                 "Ollama API HTTP {$httpCode}: {$response}"
+            );
+        }
+
+        $data = json_decode($response, true, 512, JSON_THROW_ON_ERROR);
+
+        if (!is_array($data)) {
+            throw new \RuntimeException(
+                'Ollama API returned an invalid response.'
             );
         }
 

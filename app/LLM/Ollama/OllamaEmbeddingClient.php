@@ -26,6 +26,12 @@ class OllamaEmbeddingClient implements EmbeddingProviderInterface
 
         $ch = curl_init($this->baseUrl . '/api/embed');
 
+        if ($ch === false) {
+            throw new \RuntimeException(
+                sprintf('Failed to initialize cURL for URL: %s', $this->baseUrl . '/api/embed')
+            );
+        }
+
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_POST => true,
@@ -35,7 +41,7 @@ class OllamaEmbeddingClient implements EmbeddingProviderInterface
             CURLOPT_POSTFIELDS => json_encode([
                 "input" => $texts,
                 "model" => $this->model
-            ]),
+            ], JSON_THROW_ON_ERROR),
             CURLOPT_CONNECTTIMEOUT => 10,
             CURLOPT_TIMEOUT => 60,
         ]);
@@ -48,11 +54,17 @@ class OllamaEmbeddingClient implements EmbeddingProviderInterface
 
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 
-        $data = json_decode($response, true);
-
         if ($httpCode !== 200) {
             throw new \RuntimeException(
                 'Ollama model error: ' . $response
+            );
+        }
+
+        $data = json_decode($response, true, 512, JSON_THROW_ON_ERROR);
+
+        if (!is_array($data)) {
+            throw new \RuntimeException(
+                'Ollama API returned an invalid response.'
             );
         }
 

@@ -25,6 +25,12 @@ class OpenAIEmbeddingClient implements EmbeddingProviderInterface
 
         $ch = curl_init('https://api.openai.com/v1/embeddings');
 
+        if ($ch === false) {
+            throw new \RuntimeException(
+                'Failed to initialize cURL for URL: https://api.openai.com/v1/embeddings'
+            );
+        }
+
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_POST => true,
@@ -35,7 +41,7 @@ class OpenAIEmbeddingClient implements EmbeddingProviderInterface
             CURLOPT_POSTFIELDS => json_encode([
                 "input" => $texts,
                 "model" => "text-embedding-3-small"
-            ]),
+            ], JSON_THROW_ON_ERROR),
             CURLOPT_CONNECTTIMEOUT => 10,
             CURLOPT_TIMEOUT => 60,
         ]);
@@ -48,11 +54,17 @@ class OpenAIEmbeddingClient implements EmbeddingProviderInterface
 
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 
-        $data = json_decode($response, true);
-
         if ($httpCode !== 200) {
             throw new \RuntimeException(
                 'OpenAI API error: ' . $response
+            );
+        }
+
+        $data = json_decode($response, true, 512, JSON_THROW_ON_ERROR);
+
+        if (!is_array($data)) {
+            throw new \RuntimeException(
+                'OpenAI API returned an invalid response.'
             );
         }
 
