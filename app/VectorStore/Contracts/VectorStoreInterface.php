@@ -5,7 +5,7 @@ namespace App\VectorStore\Contracts;
 interface VectorStoreInterface
 {
     /**
-     * Atomically adds records to the vector store.
+     * Stores records in the vector store.
      *
      * @param list<array<string, mixed>> $records
      */

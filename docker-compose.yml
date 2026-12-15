@@ -13,3 +13,14 @@ services:
     tty: true
     extra_hosts:
       - "host.docker.internal:host-gateway"
+
+  qdrant:
+    image: qdrant/qdrant:v1.20.3
+    container_name: ai-agent-qdrant
+    ports:
+      - "127.0.0.1:6333:6333"
+    volumes:
+      - qdrant_storage:/qdrant/storage
+
+volumes:
+  qdrant_storage:
