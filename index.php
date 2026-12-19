@@ -17,6 +17,7 @@ use App\Tools\Tool;
 use App\Agent\Agent;
 use App\Indexing\RepositoryIndexer;
 use App\Indexing\RepositorySemanticIndexer;
+use App\Indexing\SemanticIndexer;
 use App\Indexing\PhpSemanticChunker;
 use App\Parsing\PhpAstParser;
 use App\VectorStore\InMemoryVectorStore;
@@ -42,12 +43,17 @@ $vectorMath = new VectorMath();
 
 $vectorStore = new InMemoryVectorStore($vectorMath);
 
-$semanticSearch = new SemanticSearch(
+$semanticIndexer = new SemanticIndexer(
     $embeddingClient,
     $vectorStore
 );
 
-$semanticSearch->index($chunk);
+$semanticIndexer->index($chunk);
+
+$semanticSearch = new SemanticSearch(
+    $embeddingClient,
+    $vectorStore
+);
 
 $client = new OllamaClient('http://host.docker.internal:11434');
 

@@ -4,13 +4,13 @@ require_once '/var/www/vendor/autoload.php';
 
 use App\LLM\OpenAI\OpenAIEmbeddingClient;
 use App\LLM\Validation\EmbeddingVectorValidator;
-use App\Search\SemanticSearch;
 use App\Indexing\RepositoryIndexer;
 use App\Indexing\RepositorySemanticIndexer;
 use App\Indexing\PhpSemanticChunker;
 use App\Parsing\PhpAstParser;
 use App\Search\VectorMath;
 use App\VectorStore\InMemoryVectorStore;
+use App\Indexing\SemanticIndexer;
 
 $apiKey = getenv('OPENAI_API_KEY');
 
@@ -42,7 +42,7 @@ $vectorMath = new VectorMath();
 foreach ($batchSizes as $batchSize) {
     $vectorStore = new InMemoryVectorStore($vectorMath);
 
-    $semanticSearch = new SemanticSearch(
+    $semanticIndexer = new SemanticIndexer(
         $embeddingClient,
         $vectorStore,
         $batchSize
@@ -52,7 +52,7 @@ foreach ($batchSizes as $batchSize) {
 
     $start = hrtime(true);
 
-    $semanticSearch->index($chunk);
+    $semanticIndexer->index($chunk);
 
     $duration = (hrtime(true) - $start) / 1_000_000_000;
     $requests = (int) ceil(count($chunk) / $batchSize);
