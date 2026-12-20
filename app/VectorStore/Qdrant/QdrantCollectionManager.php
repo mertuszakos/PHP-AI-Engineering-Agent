@@ -81,24 +81,38 @@ class QdrantCollectionManager
         $this->dataCheck($collection, $dimensions, $distance);
 
         if ($this->exists($collection)) {
-            $collectionInfo = $this->getInfo($collection);
-
-            $collectionSize = $collectionInfo['config']['params']['vectors']['size'] ?? null;
-            $collectionDistance = $collectionInfo['config']['params']['vectors']['distance'] ?? null;
-            
-            if ($collectionSize !== $dimensions) {
-                throw new \RuntimeException(
-                    'Qdrant invalid dimensions'
-                );
-            }
-
-            if ($collectionDistance !== $distance) {
-                throw new \RuntimeException(
-                    'Qdrant invalid distance'
-                );
-            }
+            $this->validateCollection(
+                $collection,
+                $dimensions,
+                $distance
+            );
         } else {
             $this->create($collection, $dimensions, $distance);
+        }
+    }
+
+    public function validateCollection(
+        string $collection,
+        int $dimensions,
+        string $distance = 'Cosine'
+    ): void {
+        $this->dataCheck($collection, $dimensions, $distance);
+
+        $collectionInfo = $this->getInfo($collection);
+
+        $collectionSize = $collectionInfo['config']['params']['vectors']['size'] ?? null;
+        $collectionDistance = $collectionInfo['config']['params']['vectors']['distance'] ?? null;
+        
+        if ($collectionSize !== $dimensions) {
+            throw new \RuntimeException(
+                'Qdrant invalid dimensions'
+            );
+        }
+
+        if ($collectionDistance !== $distance) {
+            throw new \RuntimeException(
+                'Qdrant invalid distance'
+            );
         }
     }
 

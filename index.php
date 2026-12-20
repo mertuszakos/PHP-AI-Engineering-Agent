@@ -2,25 +2,18 @@
 
 require_once __DIR__ . '/vendor/autoload.php';
 
-use App\LLM\OpenAI\OpenAIClient;
 use App\LLM\Ollama\OllamaClient;
 use App\LLM\OpenAI\OpenAIEmbeddingClient;
-use App\LLM\Ollama\OllamaEmbeddingClient;
-use App\LLM\OpenAI\OpenAIProvider;
 use App\LLM\Ollama\OllamaProvider;
-use App\LLM\OpenAI\OpenAIResponseMapper;
 use App\LLM\Ollama\OllamaResponseMapper;
 use App\LLM\Validation\EmbeddingVectorValidator;
-use App\Search\VectorMath;
 use App\Search\SemanticSearch;
 use App\Tools\Tool;
 use App\Agent\Agent;
-use App\Indexing\RepositoryIndexer;
-use App\Indexing\RepositorySemanticIndexer;
-use App\Indexing\SemanticIndexer;
-use App\Indexing\PhpSemanticChunker;
-use App\Parsing\PhpAstParser;
-use App\VectorStore\InMemoryVectorStore;
+use App\VectorStore\Qdrant\QdrantVectorStore;
+use App\VectorStore\Qdrant\QdrantClient;
+use App\VectorStore\Qdrant\QdrantCollectionManager;
+use App\VectorStore\Qdrant\PointIdGenerator;
 
 $apiKey = getenv('OPENAI_API_KEY');
 
@@ -28,37 +21,41 @@ if (!$apiKey) {
     throw new RuntimeException('OPENAI_API_KEY nincs beállítva.');
 }
 
-$indexer = new RepositoryIndexer("workspace");
-$parser = new PhpAstParser();
-$chunker = new PhpSemanticChunker($parser);
-$response = new RepositorySemanticIndexer($indexer, $chunker);
-$chunk = $response->index();
-
 $embeddingClient = new OpenAIEmbeddingClient(
     new EmbeddingVectorValidator(),
     $apiKey
 );
 
-$vectorMath = new VectorMath();
+$qdrantClient = new QdrantClient('http://qdrant:6333');
+$collectionManager = new QdrantCollectionManager($qdrantClient);
 
-$vectorStore = new InMemoryVectorStore($vectorMath);
+$collection = 'workspace_openai';
 
-$semanticIndexer = new SemanticIndexer(
-    $embeddingClient,
-    $vectorStore
+if (!$collectionManager->exists($collection)) {
+    throw new \RuntimeException(
+        'Repository index does not exist. Run index-repository.php first.'
+    );
+}
+
+$collectionManager->validateCollection($collection, 1536);
+
+$vectorStore = new QdrantVectorStore(
+    $qdrantClient,
+    $collection,
+    new PointIdGenerator()
 );
-
-$semanticIndexer->index($chunk);
 
 $semanticSearch = new SemanticSearch(
     $embeddingClient,
     $vectorStore
 );
 
-$client = new OllamaClient('http://host.docker.internal:11434');
+$ollamaClient = new OllamaClient(
+    'http://host.docker.internal:11434'
+);
 
 $mapper = new OllamaResponseMapper();
-$provider = new OllamaProvider($client, $mapper);
+$provider = new OllamaProvider($ollamaClient, $mapper);
 
 $tools = new Tool($semanticSearch);
 $agent = new Agent($provider, $tools);
