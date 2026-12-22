@@ -25,17 +25,21 @@ class SemanticIndexer
         $batches = array_chunk($chunks, $this->batchSize);
 
         foreach ($batches as $batch) {
-            $embedding = [];
+            $texts = [];
+            $hashes = [];
 
-            foreach ($batch as $chunk) {
-                $embedding[] = $this->buildEmbeddingText($chunk);
+            foreach ($batch as $key => $chunk) {
+                $text = $this->buildEmbeddingText($chunk);
+                $texts[$key] = $text;
+                $hashes[$key] = hash('sha256', $text);
             }
 
-            $vectors = $this->embeddingClient->embedBatch($embedding);
+            $vectors = $this->embeddingClient->embedBatch($texts);
 
             foreach ($batch as $key => $chunk) {
                 $index[] = [
                     ...$chunk,
+                    'content_hash' => $hashes[$key],
                     'vector' => $vectors[$key],
                 ];
             }

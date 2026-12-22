@@ -78,9 +78,21 @@ class SemanticIndexerTest extends TestCase
             ->expects($this->once())
             ->method('add')
             ->with([
-                [...$chunks[0], 'vector' => [1.0, 0.0]],
-                [...$chunks[1], 'vector' => [0.0, 1.0]],
-                [...$chunks[2], 'vector' => [0.5, 0.5]],
+                [
+                    ...$chunks[0],
+                    'content_hash' => hash('sha256', $expectedBatches[0][0]),
+                    'vector' => [1.0, 0.0],
+                ],
+                [
+                    ...$chunks[1],
+                    'content_hash' => hash('sha256', $expectedBatches[0][1]),
+                    'vector' => [0.0, 1.0],
+                ],
+                [
+                    ...$chunks[2],
+                    'content_hash' => hash('sha256', $expectedBatches[1][0]),
+                    'vector' => [0.5, 0.5],
+                ],
             ]);
 
         $semanticIndexer = new SemanticIndexer(
@@ -172,5 +184,72 @@ class SemanticIndexerTest extends TestCase
             $this->createStub(VectorStoreInterface::class),
             0
         );
+    }
+    private function indexAndGetHashes(array $chunks): array
+    {
+        $embeddingClient = $this->createStub(EmbeddingProviderInterface::class);
+        $embeddingClient->method('embedBatch')->willReturnCallback(
+            static fn (array $texts): array => array_fill(0, count($texts), [1.0, 0.0])
+        );
+
+        $hashes = [];
+        $vectorStore = $this->createMock(VectorStoreInterface::class);
+        $vectorStore->expects($this->once())->method('add')->willReturnCallback(
+            static function (array $records) use (&$hashes): void {
+                $hashes = array_column($records, 'content_hash');
+            }
+        );
+
+        (new SemanticIndexer($embeddingClient, $vectorStore))->index($chunks);
+        self::assertCount(count($chunks), $hashes);
+
+        return $hashes;
+    }
+
+    public function testIdenticalEmbeddingTextProducesIdenticalHash(): void
+    {
+        $chunk = $this->createChunk('first');
+        [$first] = $this->indexAndGetHashes([$chunk]);
+        [$second] = $this->indexAndGetHashes([$chunk]);
+
+        self::assertMatchesRegularExpression('/^[a-f0-9]{64}$/D', $first);
+        self::assertSame($first, $second);
+    }
+
+    public function testContentChangeProducesDifferentHash(): void
+    {
+        $chunk = $this->createChunk('first');
+        [$original, $modified] = $this->indexAndGetHashes([
+            $chunk,
+            [...$chunk, 'content' => 'public function first(): void { echo 1; }'],
+        ]);
+
+        self::assertNotSame($original, $modified);
+    }
+
+    public function testIdentityChangesProduceDifferentHashes(): void
+    {
+        $chunk = $this->createChunk('first');
+        [$original, $fileChanged, $symbolChanged, $typeChanged] = $this->indexAndGetHashes([
+            $chunk,
+            [...$chunk, 'file' => 'OtherService.php'],
+            [...$chunk, 'symbol' => 'second'],
+            [...$chunk, 'type' => 'function'],
+        ]);
+
+        self::assertNotSame($original, $fileChanged);
+        self::assertNotSame($original, $symbolChanged);
+        self::assertNotSame($original, $typeChanged);
+    }
+
+    public function testLineNumberChangesPreserveHash(): void
+    {
+        $chunk = $this->createChunk('first');
+        [$original, $modified] = $this->indexAndGetHashes([
+            [...$chunk, 'start_line' => 5, 'end_line' => 8],
+            [...$chunk, 'start_line' => 25, 'end_line' => 28],
+        ]);
+
+        self::assertSame($original, $modified);
     }
 }
