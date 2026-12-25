@@ -1,0 +1,72 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-agent
+  namespace: ai-engineering
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: ai-agent
+
+  template:
+    metadata:
+      labels:
+        app: ai-agent
+
+    spec:
+      automountServiceAccountToken: false
+
+      hostAliases:
+        - ip: "${OLLAMA_HOST_IP}"
+          hostnames:
+            - "host.docker.internal"
+
+      containers:
+        - name: php
+          image: php-ai-engineering-agent-php:latest
+          imagePullPolicy: Never
+
+          workingDir: /var/www
+
+          command:
+            - sleep
+            - infinity
+
+          envFrom:
+            - secretRef:
+                name: agent-env
+
+          resources:
+            requests:
+              memory: "64Mi"
+              cpu: "50m"
+
+          volumeMounts:
+            - name: agent-source
+              mountPath: /var/www
+
+            - name: test-project
+              mountPath: /var/www/workspace
+
+            - name: benchmark-project
+              mountPath: /var/www/benchmark-workspace
+              readOnly: true
+
+      volumes:
+        - name: agent-source
+          hostPath:
+            path: /mnt/agent
+            type: Directory
+
+        - name: test-project
+          hostPath:
+            path: /mnt/test-project
+            type: Directory
+
+        - name: benchmark-project
+          hostPath:
+            path: /mnt/benchmark-project
+            type: Directory

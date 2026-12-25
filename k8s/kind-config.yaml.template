@@ -1,0 +1,15 @@
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+
+nodes:
+  - role: control-plane
+    extraMounts:
+      - hostPath: "${AGENT_PROJECT_PATH}"
+        containerPath: /mnt/agent
+
+      - hostPath: "${TEST_PROJECT_PATH}"
+        containerPath: /mnt/test-project
+
+      - hostPath: "${BENCHMARK_PROJECT_PATH}"
+        containerPath: /mnt/benchmark-project
+        readOnly: true
