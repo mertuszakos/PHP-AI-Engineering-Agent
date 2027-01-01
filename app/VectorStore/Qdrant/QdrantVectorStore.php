@@ -3,6 +3,7 @@
 namespace App\VectorStore\Qdrant;
 
 use App\VectorStore\Contracts\IncrementalVectorStoreInterface;
+use App\VectorStore\PointIdGenerator;
 use Ramsey\Uuid\Uuid;
 
 class QdrantVectorStore implements IncrementalVectorStoreInterface

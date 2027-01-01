@@ -1,6 +1,6 @@
 <?php
 
-namespace App\VectorStore\Qdrant;
+namespace App\VectorStore;
 
 use Ramsey\Uuid\Uuid;
 

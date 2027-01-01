@@ -6,6 +6,7 @@ use App\LLM\Contracts\EmbeddingProviderInterface;
 use App\Indexing\SemanticIndexer;
 use App\VectorStore\Contracts\VectorStoreInterface;
 use PHPUnit\Framework\TestCase;
+use App\Indexing\EmbeddingTextBuilder;
 
 class SemanticIndexerTest extends TestCase
 {
@@ -21,6 +22,8 @@ class SemanticIndexerTest extends TestCase
 
     public function testIndexProcessesChunksInBatches(): void
     {
+        $embeddingTextBuilder = new EmbeddingTextBuilder();
+
         $embeddingClient = $this->createMock(
             EmbeddingProviderInterface::class
         );
@@ -98,6 +101,7 @@ class SemanticIndexerTest extends TestCase
         $semanticIndexer = new SemanticIndexer(
             $embeddingClient,
             $vectorStore,
+            $embeddingTextBuilder,
             2
         );
 
@@ -106,6 +110,8 @@ class SemanticIndexerTest extends TestCase
 
     public function testIndexIsAtomicWhenEmbeddingFails(): void
     {
+        $embeddingTextBuilder = new EmbeddingTextBuilder();
+
         $embeddingClient = $this->createMock(
             EmbeddingProviderInterface::class
         );
@@ -136,6 +142,7 @@ class SemanticIndexerTest extends TestCase
         $semanticIndexer = new SemanticIndexer(
             $embeddingClient,
             $vectorStore,
+            $embeddingTextBuilder,
             1
         );
 
@@ -150,6 +157,8 @@ class SemanticIndexerTest extends TestCase
 
     public function testIndexWithEmptyChunks(): void
     {
+        $embeddingTextBuilder = new EmbeddingTextBuilder();
+
         $embeddingClient = $this->createMock(
             EmbeddingProviderInterface::class
         );
@@ -169,7 +178,8 @@ class SemanticIndexerTest extends TestCase
 
         $semanticIndexer = new SemanticIndexer(
             $embeddingClient,
-            $vectorStore
+            $vectorStore,
+            $embeddingTextBuilder
         );
 
         $semanticIndexer->index([]);
@@ -177,16 +187,21 @@ class SemanticIndexerTest extends TestCase
 
     public function testInvalidBatchSize(): void
     {
+        $embeddingTextBuilder = new EmbeddingTextBuilder();
+
         $this->expectException(\InvalidArgumentException::class);
 
         new SemanticIndexer(
             $this->createStub(EmbeddingProviderInterface::class),
             $this->createStub(VectorStoreInterface::class),
+            $embeddingTextBuilder,
             0
         );
     }
     private function indexAndGetHashes(array $chunks): array
     {
+        $embeddingTextBuilder = new EmbeddingTextBuilder();
+
         $embeddingClient = $this->createStub(EmbeddingProviderInterface::class);
         $embeddingClient->method('embedBatch')->willReturnCallback(
             static fn (array $texts): array => array_fill(0, count($texts), [1.0, 0.0])
@@ -200,7 +215,7 @@ class SemanticIndexerTest extends TestCase
             }
         );
 
-        (new SemanticIndexer($embeddingClient, $vectorStore))->index($chunks);
+        (new SemanticIndexer($embeddingClient, $vectorStore, $embeddingTextBuilder))->index($chunks);
         self::assertCount(count($chunks), $hashes);
 
         return $hashes;

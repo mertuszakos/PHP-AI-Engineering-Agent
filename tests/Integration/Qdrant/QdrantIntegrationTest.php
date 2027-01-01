@@ -1,7 +1,8 @@
 <?php
 namespace Tests\Integration\Qdrant;
 
-use App\VectorStore\Qdrant\{QdrantClient, QdrantCollectionManager, QdrantVectorStore, PointIdGenerator};
+use App\VectorStore\Qdrant\{QdrantClient, QdrantCollectionManager, QdrantVectorStore};
+use App\VectorStore\PointIdGenerator;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\Group;
 

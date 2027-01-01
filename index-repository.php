@@ -12,7 +12,8 @@ use App\Parsing\PhpAstParser;
 use App\VectorStore\Qdrant\QdrantVectorStore;
 use App\VectorStore\Qdrant\QdrantClient;
 use App\VectorStore\Qdrant\QdrantCollectionManager;
-use App\VectorStore\Qdrant\PointIdGenerator;
+use App\VectorStore\PointIdGenerator;
+use App\Indexing\EmbeddingTextBuilder;
 
 $apiKey = getenv('OPENAI_API_KEY');
 
@@ -46,9 +47,12 @@ $vectorStore = new QdrantVectorStore(
     $pointIdGenerator
 );
 
+$embeddingTextBuilder = new EmbeddingTextBuilder();
+
 $semanticIndexer = new SemanticIndexer(
     $embeddingClient,
-    $vectorStore
+    $vectorStore,
+    $embeddingTextBuilder  
 );
 
 $semanticIndexer->index($chunk);

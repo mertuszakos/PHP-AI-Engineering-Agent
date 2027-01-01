@@ -10,6 +10,7 @@ class SemanticIndexer
     public function __construct(
         private readonly EmbeddingProviderInterface $embeddingClient,
         private readonly VectorStoreInterface $vectorStore,
+        private readonly EmbeddingTextBuilder $embeddingTextBuilder,
         private readonly int $batchSize = 32
     ) {
         if ($this->batchSize < 1) {
@@ -29,7 +30,7 @@ class SemanticIndexer
             $hashes = [];
 
             foreach ($batch as $key => $chunk) {
-                $text = $this->buildEmbeddingText($chunk);
+                $text = $this->embeddingTextBuilder->build($chunk);
                 $texts[$key] = $text;
                 $hashes[$key] = hash('sha256', $text);
             }
@@ -46,16 +47,5 @@ class SemanticIndexer
         }
 
         $this->vectorStore->add($index);
-    }
-
-    private function buildEmbeddingText(array $chunk): string
-    {
-        return sprintf(
-            "File: %s\nSymbol: %s\nType: %s\n\n%s",
-            $chunk['file'],
-            $chunk['symbol'],
-            $chunk['type'],
-            $chunk['content']
-        );
     }
 }

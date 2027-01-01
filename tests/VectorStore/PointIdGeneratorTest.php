@@ -1,7 +1,7 @@
 <?php
-namespace Tests\VectorStore\Qdrant;
+namespace Tests\VectorStore;
 
-use App\VectorStore\Qdrant\PointIdGenerator;
+use App\VectorStore\PointIdGenerator;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;

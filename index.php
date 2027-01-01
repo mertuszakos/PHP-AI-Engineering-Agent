@@ -13,7 +13,7 @@ use App\Agent\Agent;
 use App\VectorStore\Qdrant\QdrantVectorStore;
 use App\VectorStore\Qdrant\QdrantClient;
 use App\VectorStore\Qdrant\QdrantCollectionManager;
-use App\VectorStore\Qdrant\PointIdGenerator;
+use App\VectorStore\PointIdGenerator;
 
 $apiKey = getenv('OPENAI_API_KEY');
 

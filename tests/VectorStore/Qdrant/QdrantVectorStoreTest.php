@@ -1,7 +1,8 @@
 <?php
 namespace Tests\VectorStore\Qdrant;
 
-use App\VectorStore\Qdrant\{QdrantClient, QdrantVectorStore, PointIdGenerator};
+use App\VectorStore\Qdrant\{QdrantClient, QdrantVectorStore};
+use App\VectorStore\PointIdGenerator;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
